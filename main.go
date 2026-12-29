@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -23,6 +24,8 @@ var (
 	root         string
 	hostname     string
 	port         string
+	tlsCert      string
+	tlsKey       string
 )
 
 var errCantResolve = errors.New("can't resolve selector")
@@ -32,6 +35,8 @@ func init() {
 	flag.StringVarP(&root, "root", "r", "/srv/gopher", "Root directory of server")
 	flag.StringVarP(&hostname, "hostname", "h", "localhost", "Hostname to present")
 	flag.StringVarP(&port, "port", "p", "70", "Port to bind to")
+	flag.StringVar(&tlsCert, "tls-cert", "", "Path to TLS certificate file (enables opportunistic TLS)")
+	flag.StringVar(&tlsKey, "tls-key", "", "Path to TLS private key file (enables opportunistic TLS)")
 
 	flag.Usage = func() {
 		name := path.Base(os.Args[0])
@@ -53,6 +58,11 @@ func main() {
 		log.Fatalf("Root directory '%v' not found", root)
 	}
 
+	tlsConfig, err := loadTLSConfig(tlsCert, tlsKey)
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	ctx := context.Background()
 	lc := net.ListenConfig{}
 	ln, err := lc.Listen(ctx, "tcp", net.JoinHostPort(hostname, port))
@@ -65,12 +75,20 @@ func main() {
 		if conn, err := ln.Accept(); err != nil {
 			log.Print(err)
 		} else {
-			go handleConnection(conn)
+			go handleConnection(ctx, conn, tlsConfig)
 		}
 	}
 }
 
-func handleConnection(conn net.Conn) {
+func handleConnection(ctx context.Context, rawConn net.Conn, tlsConfig *tls.Config) {
+	conn, err := negotiateConnection(ctx, rawConn, tlsConfig)
+	if err != nil {
+		if !errors.Is(err, io.EOF) {
+			log.Print(err)
+		}
+		_ = rawConn.Close()
+		return
+	}
 	defer conn.Close()
 	scanner := bufio.NewScanner(conn)
 	if scanner.Scan() {

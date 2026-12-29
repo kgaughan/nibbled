@@ -2,7 +2,7 @@
 .SH NAME
 nibbled \- a server for the Gopher protocol
 .SH SYNOPSIS
-nibbled [--version] [--port PORT] [--root PATH] [--hostname HOST]
+nibbled [--version] [--port PORT] [--root PATH] [--hostname HOST] [--tls-cert PATH --tls-key PATH]
 .SH DESRIPTION
 nibbled is a Gopher daemon with full support for gopherfiles.
 .SH OPTIONS
@@ -18,6 +18,12 @@ Root directory of the server (defaults to /srv/gopher).
 .TP 
 .B -h, --hostname HOST
 Hostname to bind to (defaults to localhost).
+.TP
+.B --tls-cert PATH
+Path to a PEM-encoded TLS certificate file. Must be paired with \fB--tls-key\fR to enable opportunistic TLS on the listening port.
+.TP
+.B --tls-key PATH
+Path to a PEM-encoded TLS private key file. Must be paired with \fB--tls-cert\fR to enable opportunistic TLS on the listening port.
 .SH BUGS
 None known.
 .SH AUTHOR
