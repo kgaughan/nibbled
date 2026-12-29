@@ -6,6 +6,16 @@ This is yet another COVID-19 project, reviving an old project I'd intended on st
 
 It has partial [gophermap][] support, but only supports a subset of [Gophernicus][]'s functionality. It supports `#`, `.`, and `*`.
 
+## Opportunistic TLS
+
+Supply both `--tls-cert` and `--tls-key` to enable opportunistic TLS on the same port as plaintext Gopher:
+
+```sh
+nibbled --root /srv/gopher --tls-cert /path/to/cert.pem --tls-key /path/to/key.pem
+```
+
+Incoming connections are inspected by peeking the first byte: TLS ClientHello handshakes are upgraded to TLS, while plaintext Gopher requests continue unencrypted.
+
 ## Running under Docker
 
 By default, nibbled will serve from `/srv/gopher`. The most straightforward way to get up and running is to mount a local directory at that path:
